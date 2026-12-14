@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mekanik Bot Terminal - Rugged Diagnostic v1.O</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Open+Sans:wght@400;600;700&display=swap">
+    <style>
+        /* Modernized CSS Variables for theming */
+        :root {
+            --primary-digital: #0ff; /* Digital Cyan */
+            --primary-action: #f97316; /* Neon Orange */
+            --bg-body: #111;
+            --tablet-frame: #333;
+            --tablet-screen-bg: #000;
+            --text-main: #d1d5db;
+            --text-digital: #0ff;
+            --border-industrial: #444;
+            --panel-bg: rgba(20, 20, 20, 0.9);
+            --font-digital: 'Share Tech Mono', monospace;
+            --font-main: 'Open Sans', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Rugged Tablet Frame */
+        .tablet-frame {
+            width: 95vw;
+            height: 90vh;
+            max-width: 1400px;
+            background-color: var(--tablet-frame);
+            border-radius: 20px;
+            border: 10px solid #222;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8), inset 0 0 15px rgba(0,0,0,0.5);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* Industrial Decor: Screws, Screws at corners */
+        .tablet-screw {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: radial-gradient(#666 20%, #333 80%);
+            border-radius: 50%;
+            border: 2px solid #111;
+        }
+        .screw-tl { top: 10px; left: 10px; }
+        .screw-tr { top: 10px; right: 10px; }
+        .screw-bl { bottom: 10px; left: 10px; }
+        .screw-br { bottom: 10px; right: 10px; }
+
+        /* Tablet Screen Header/Status Bar */
+        .tablet-status-bar {
+            height: 40px;
+            background-color: #222;
+            border-bottom: 2px solid var(--border-industrial);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 45px; /* Increased from 20px to push text away from the screws */
+            font-family: var(--font-digital);
+            color: var(--text-digital);
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        /* TAB NAVIGATION */
+        .tablet-tabs {
+            height: 60px;
+            background-color: #1a1a1a;
+            display: flex;
+            border-bottom: 2px solid var(--border-industrial);
+        }
+
+        .tab-button {
+            flex: 1;
+            background: none;
+            border: none;
+            border-right: 1px solid var(--border-industrial);
+            color: #888;
+            font-family: var(--font-main);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .tab-button:last-child { border-right: none; }
+
+        .tab-button:hover:not(.active) { background-color: rgba(255,255,255,0.05); color: #fff; }
+
+        .tab-button.active {
+            background-color: var(--tablet-screen-bg);
+            color: var(--primary-digital);
+            box-shadow: inset 0 -4px 0 var(--primary-digital);
+        }
+
+        /* MAIN CONTENT AREA (The Screen) */
+        .tablet-screen-content {
+            flex: 1;
+            background-color: var(--tablet-screen-bg);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .tab-pane {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: 30px 30px 60px 30px; /* Added extra padding at the bottom */
+            box-sizing: border-box;
+            flex-direction: column;
+            overflow-y: auto; /* THIS IS THE MAGIC FIX - Enables scrolling! */
+        }
+
+        .tab-pane.active { display: flex; animation: fadeInPane 0.4s ease; }
+
+        @keyframes fadeInPane { from { opacity: 0; } to { opacity: 1; } }
+
+        /* TAB 1: TERMINAL (CHAT) */
+        .terminal-layout { display: flex; flex-direction: column; height: 100%; }
+
+        #chat-box {
+            flex: 1;
+            background-color: rgba(0,0,0,0.5);
+            border: 2px solid #222;
+            border-radius: 10px;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: var(--border-industrial); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+            background-color: #111;
+            border: 2px solid;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .message-wrapper {
+            max-width: 85%;
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .wrapper-bot {
+            align-self: flex-start;
+        }
+
+        .wrapper-user {
+            align-self: flex-end;
+            flex-direction: row-reverse; /* Puts the avatar on the right side of the text */
+            margin-left: auto; /* Forces the entire message bubble all the way to the right */
+        }
+
+        .user-msg, .bot-msg {
+            padding: 12px 18px;
+            border-radius: 14px;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .user-msg { background-color: #333; color: #fff; border-bottom-right-radius: 4px; }
+        .bot-msg { background-color: #1a1a1a; color: var(--text-main); border: 1px solid #333; border-bottom-left-radius: 4px; }
+
+        .bot-msg strong { color: var(--primary-digital); }
+
+        .input-container { display: flex; gap: 15px; }
+
+        #user-input {
+            flex: 1;
+            padding: 15px;
+            background-color: #111;
+            border: 2px solid #333;
+            border-radius: 10px;
+            color: var(--text-main);
+            font-size: 16px;
+        }
+
+        #user-input:focus { outline: none; border-color: var(--primary-digital); }
+
+        .btn-industrial {
+            background-color: #222;
+            border: 2px solid #444;
+            color: #fff;
+            padding: 0 30px;
+            border-radius: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .btn-industrial:hover { background-color: #333; border-color: #555; }
+
+        .btn-action { background-color: var(--primary-action); border-color: #c25e14; }
+        .btn-action:hover { background-color: #ea580c; border-color: #c25e14; }
+
+        /* TAB 2: DIAGNOSTIC LAB (SIMULATOR) */
+        .lab-layout { text-align: center; max-width: 800px; margin: 0 auto; }
+
+        .system-scan-area {
+            background-color: rgba(0,0,0,0.7);
+            border: 2px solid #222;
+            border-radius: 15px;
+            padding: 40px;
+            margin-top: 30px;
+        }
+
+        .lab-header { font-family: var(--font-digital); color: var(--primary-digital); font-size: 28px; margin-bottom: 10px; }
+        .lab-subheader { color: #888; font-size: 16px; margin-bottom: 30px; }
+
+        #quiz-question-container {
+            text-align: left;
+            background-color: #111;
+            border: 1px solid #333;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        #quiz-question { font-size: 17px; line-height: 1.5; color: #fff; margin-bottom: 25px; }
+
+        /* Industrial Diagnostic Selectors (Radio Buttons) */
+        .choice-label {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 12px 0;
+            font-size: 15px;
+            color: #d1d5db;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .choice-label:hover { background-color: rgba(0,255,255,0.05); border-color: var(--primary-digital); }
+
+        .choice-label input[type="radio"] { accent-color: var(--primary-digital); width: 20px; height: 20px; margin: 0; }
+
+        /* TAB 3: MY GARAGE (STATS) */
+        .garage-layout { display: flex; gap: 30px; }
+
+        .panel { background-color: rgba(0,0,0,0.5); border: 2px solid #222; border-radius: 15px; padding: 25px; flex: 1; }
+
+        .panel h3 { margin-top: 0; font-family: var(--font-digital); color: var(--primary-digital); }
+
+        .garage-form { display: flex; flex-direction: column; gap: 15px; }
+        .garage-form label { font-weight: 700; color: #aaa; font-size: 14px; }
+        .garage-form input { padding: 12px; background-color: #111; border: 1px solid #333; border-radius: 8px; color: #fff; }
+
+        .stat-card { background-color: #111; border: 1px solid #333; border-radius: 10px; padding: 20px; margin-top: 20px; text-align: center;}
+        .stat-val { font-family: var(--font-digital); font-size: 36px; color: var(--primary-action); }
+        .stat-label { text-transform: uppercase; color: #888; font-size: 12px; letter-spacing: 1px; }
+
+        /* RESULT OVERLAY MODAL */
+        .modal-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background-color: #1a1a1a;
+            border: 3px solid #333;
+            border-radius: 15px;
+            width: 400px;
+            padding: 30px;
+            text-align: center;
+            animation: modalPop 0.3s ease;
+        }
+
+        @keyframes modalPop { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .modal-icon { font-size: 60px; margin-bottom: 20px; }
+        .modal-correct .modal-icon { color: var(--primary-digital); }
+        .modal-correct { border-color: var(--primary-digital); }
+        .modal-wrong .modal-icon { color: #ef4444; }
+        .modal-wrong { border-color: #ef4444; }
+
+        .modal-msg { font-size: 16px; line-height: 1.5; color: #fff; margin-bottom: 25px; }
+
+    </style>
+</head>
+
+<body>
+    <div class="tablet-frame">
+        <div class="tablet-screw screw-tl"></div>
+        <div class="tablet-screw screw-tr"></div>
+        <div class="tablet-screw screw-bl"></div>
+        <div class="tablet-screw screw-br"></div>
+
+        <div class="tablet-status-bar">
+            <span>MEKANIK BOT TERMINAL v1.0</span>
+            <span>SYSTEM_STATUS: <span style="color: var(--primary-digital)">ONLINE</span></span>
+        </div>
+
+        <div class="tablet-tabs">
+            <button class="tab-button active" onclick="openTab(event, 'tab-terminal')">
+                <span>📟</span> Terminal
+            </button>
+            <button class="tab-button" onclick="openTab(event, 'tab-lab')">
+                <span>🔍</span> Inspection Bay
+            </button>
+            <button class="tab-button" onclick="openTab(event, 'tab-garage')">
+                <span>🔧</span> My Garage
+            </button>
+        </div>
+
+        <div class="tablet-screen-content">
+
+            <div id="result-modal" class="modal-overlay" onclick="closeModal()">
+                <div class="modal-content" id="modal-content-area" onclick="event.stopPropagation()">
+                    <div class="modal-icon" id="modal-icon">✔️</div>
+                    <p class="modal-msg" id="modal-message">Spot on, Boss!</p>
+                    <button class="btn-industrial" onclick="closeModal()">Acknowledge</button>
+                </div>
+            </div>
+
+            <div id="tab-terminal" class="tab-pane active">
+                <div class="terminal-layout">
+                    <div id="chat-box">
+                        <div class="message-wrapper wrapper-bot">
+                            <div class="avatar">🧑‍🔧</div>
+                            <div class="bot-msg">Ayo Boss! <strong>Mekanik Bot</strong> terminal initialized. Tell me the symptoms and we will scan it together.</div>
+                        </div>
+                    </div>
+                    <div class="input-container">
+                        <input type="text" id="user-input" placeholder="Type your symptoms here..." onkeydown="checkEnter(event)" autocomplete="off">
+                        <button class="btn-industrial btn-action" onclick="sendMessage()" id="send-btn">Process</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-lab" class="tab-pane">
+                <div class="lab-layout">
+                    <h3 class="lab-header">System Simulator</h3>
+                    <p class="lab-subheader">Initialize a random diagnostic scenario to test your knowledge.</p>
+
+                    <button id="generate-quiz-button" class="btn-industrial btn-action" onclick="generateQuiz()" style="width: 100%; height: 60px; font-size: 16px;">
+                        Load Next Simulator Scenario 🚗
+                    </button>
+
+                    <div id="quiz-question-container" style="display: none;">
+                        <p id="quiz-question"></p>
+                        <div id="quiz-choices"></div>
+                        <button id="submit-answer-button" class="btn-industrial" style="display: none; width: 100%; margin-top: 25px; height: 50px;" onclick="submitQuizAnswer()">
+                            Submit Final Diagnosis
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-garage" class="tab-pane">
+                <div class="garage-layout">
+                    <div class="panel">
+                        <h3>Active Vehicle Profile</h3>
+                        <p style="color: #888; font-size: 14px; margin-bottom: 20px;">Update vehicle details to tailor diagnostic advice.</p>
+                        <div class="garage-form">
+                            <label>Car Model</label>
+                            <input type="text" id="car-model" placeholder="e.g., Perodua Myvi">
+
+                            <label>Mileage (KM)</label>
+                            <input type="text" id="car-mileage" placeholder="e.g., 120000">
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <h3>Technician Rep</h3>
+
+                        <div class="stat-card">
+                            <div class="stat-val" id="user-points">0</div>
+                            <div class="stat-label">Reputation Points</div>
+                        </div>
+
+                        <div class="stat-card" style="margin-top: 15px;">
+                            <div class="stat-val" id="user-rank" style="font-size: 18px; color: #fff; font-family: var(--font-main); font-weight: 700;">
+                                Foreman's Apprentice
+                            </div>
+                            <div class="stat-label">Technician Rank</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div></div><script>
+        let currentCorrectAnswer = "";
+
+        // TABS LOGIC
+        function openTab(evt, tabId) {
+            const panes = document.getElementsByClassName("tab-pane");
+            for (let i = 0; i < panes.length; i++) panes[i].classList.remove("active");
+
+            const buttons = document.getElementsByClassName("tab-button");
+            for (let i = 0; i < buttons.length; i++) buttons[i].classList.remove("active");
+
+            document.getElementById(tabId).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        // MODAL LOGIC
+        function closeModal() {
+            document.getElementById('result-modal').style.display = 'none';
+        }
+
+        function showResultModal(isCorrect, message) {
+            const modal = document.getElementById('result-modal');
+            const content = document.getElementById('modal-content-area');
+            const icon = document.getElementById('modal-icon');
+            const msgP = document.getElementById('modal-message');
+
+            modal.className = 'modal-overlay'; // Reset class
+
+            if (isCorrect) {
+                modal.classList.add('modal-correct');
+                icon.innerText = '✔️';
+            } else {
+                modal.classList.add('modal-wrong');
+                icon.innerText = '❌';
+            }
+
+            msgP.innerText = message;
+            modal.style.display = 'flex';
+        }
+
+        // --- Core logic (from previous update, slightly tweaked for appendMessage) ---
+
+        function checkEnter(event) {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function appendMessage(sender, text) {
+            const chatBox = document.getElementById("chat-box");
+            const wrapper = document.createElement("div");
+            wrapper.className = `message-wrapper ${sender === 'user' ? 'wrapper-user' : 'wrapper-bot'}`;
+
+            // 1. Create the Avatar
+            const avatarDiv = document.createElement("div");
+            avatarDiv.className = "avatar";
+            avatarDiv.textContent = sender === 'user' ? "👤" : "🧑‍🔧";
+
+            // 2. Create the Message Bubble
+            const msgDiv = document.createElement("div");
+            msgDiv.className = sender === 'user' ? "user-msg" : "bot-msg";
+
+            // Translate Markdown to HTML
+            let formattedText = text;
+            if (sender === 'bot') {
+                formattedText = formattedText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                formattedText = formattedText.replace(/\n/g, '<br>');
+            }
+
+            msgDiv.innerHTML = formattedText;
+
+            // 3. Put them together
+            wrapper.appendChild(avatarDiv);
+            wrapper.appendChild(msgDiv);
+
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
+        }
+
+        async function generateQuiz() {
+            const btn = document.getElementById("generate-quiz-button");
+            const container = document.getElementById("quiz-question-container");
+
+            btn.innerHTML = "Initializing simulation... 📡";
+            btn.disabled = true;
+            container.style.display = 'none';
+
+            const response = await fetch("/generate_quiz", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({})
+            });
+
+            const quizData = await response.json();
+            btn.innerHTML = "Load Next Simulator Scenario 🚗";
+            btn.disabled = false;
+
+            if (!response.ok) {
+                alert(quizData.error || "Failed to load scenario.");
+                return;
+            }
+
+            document.getElementById("quiz-question").innerText = quizData.question;
+            const choicesContainer = document.getElementById("quiz-choices");
+            choicesContainer.innerHTML = "";
+            const labels = ["A", "B", "C", "D"];
+
+            quizData.choices.slice(0, 4).forEach((choice, index) => {
+                const choiceLabel = document.createElement("label");
+                choiceLabel.classList.add("choice-label");
+                const formattedChoice = choice.replace(/^[A-D]\)\s*/, "").trim();
+                choiceLabel.innerHTML = `<input type="radio" name="quiz-choice" value="${formattedChoice}"> ${formattedChoice}`;
+                choicesContainer.appendChild(choiceLabel);
+            });
+
+            currentCorrectAnswer = quizData.correct_answer.trim();
+            container.style.display = "block";
+            document.getElementById("submit-answer-button").style.display = "block";
+        }
+
+        async function submitQuizAnswer() {
+            const selectedChoice = document.querySelector('input[name="quiz-choice"]:checked');
+            if (!selectedChoice) {
+                showResultModal(false, "System требует diagnosis! Please select an option first.");
+                return;
+            }
+
+            const answer = selectedChoice.value.trim();
+
+            const response = await fetch("/quiz_answer", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ answer: answer, correct_answer: currentCorrectAnswer, username: "guest" })
+            });
+
+            const result = await response.json();
+
+            if (result.message) showResultModal(result.is_correct, result.message);
+
+            if (result.points !== undefined) document.getElementById("user-points").textContent = result.points;
+            if (result.rank) document.getElementById("user-rank").textContent = result.rank;
+
+            if (result.is_correct) {
+                document.getElementById("quiz-question-container").style.display = "none";
+                document.getElementById("quiz-choices").innerHTML = "";
+                document.getElementById("quiz-question").innerText = "";
+            }
+        }
+
+        async function sendMessage() {
+            const inputField = document.getElementById("user-input");
+            const userInput = inputField.value.trim();
+            const carModel = document.getElementById("car-model").value.trim();
+            const carMileage = document.getElementById("car-mileage").value.trim();
+            const sendBtn = document.getElementById("send-btn");
+
+            if (!userInput) return;
+
+            appendMessage('user', userInput);
+            inputField.value = "";
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = "•••";
+
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    message: userInput,
+                    username: "guest",
+                    car_model: carModel,
+                    mileage: carMileage
+                })
+            });
+
+            const responseData = await response.json();
+            sendBtn.disabled = false;
+            sendBtn.innerHTML = "Process";
+
+            appendMessage('bot', responseData.response || "Scanner disconnected.");
+
+            if (responseData.points !== undefined) document.getElementById("user-points").textContent = responseData.points;
+            if (responseData.rank) document.getElementById("user-rank").textContent = responseData.rank;
+        }
+    </script>
+</body>
+</html>
